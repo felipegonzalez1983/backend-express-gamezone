@@ -1,12 +1,29 @@
+
 import swaggerAutogen from "swagger-autogen";
+
 const doc = {
-info: {
-title: "API de ejemplo",
-description: "Documentación de la API de ejemplo de un servicio node.js",
+  info: {
+    title: "GAMEZONE API REST",
+    description:
+      "API REST de GAMEZONE desarrollada con Node.js, Express y MongoDB Atlas",
+    version: "1.0.0",
+  },
+  host: "localhost:3000",
+  schemes: ["http"],
+  securityDefinitions: {
+  Bearer: {
+    type: "apiKey",
+    name: "Authorization",
+    in: "header",
+    description: "Ingresar: Bearer seguido de tu token JWT"
+  }
 },
-host: "localhost:3000",
-schemes: ["http"],
 };
+
 const outputFile = "./swagger-output.json";
+
+// Punto de entrada de las rutas de Express
 const endpointsFiles = ["./index.js"];
+
+// Generar documentación Swagger
 swaggerAutogen()(outputFile, endpointsFiles, doc);
