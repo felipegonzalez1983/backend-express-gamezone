@@ -1,26 +1,58 @@
-import jwt from 'jsonwebtoken';
+import jwt from "jsonwebtoken";
 
 export const validarToken = (req, res, next) => {
-  // Obtener el header 'Authorization'
-  const authHeader = req.headers['authorization'];
-  
-  // Extraer el token del formato "Bearer <token>"
-  const token = authHeader?.split(' ')[1];
 
-  // Si no hay token, responder 401 (No autorizado)
-  if (!token) {
-    return res.status(401).json({ message: 'Token no proporcionado' });
+  const authHeader = req.headers.authorization;
+
+  // Comprobar que se proporcionó un token
+  if (!authHeader) {
+    return res.status(401).json({
+      mensaje: "Token no proporcionado"
+    });
   }
 
-  // Verificar la firma y expiración del token
-  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-    if (err) {
-      // 403 Forbidden si el token es inválido o ha expirado
-      return res.status(403).json({ message: 'Token inválido o expirado' });
+  // Validar el formato Bearer
+  const partes = authHeader.split(" ");
+
+  if (
+    partes.length !== 2 ||
+    partes[0].toLowerCase() !== "bearer" ||
+    !partes[1]
+  ) {
+    return res.status(401).json({
+      mensaje: "Formato de token incorrecto"
+    });
+  }
+
+  const token = partes[1];
+
+  try {
+
+    // Verificar la firma y vigencia del JWT
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET,
+      { algorithms: ["HS256"] }
+    );
+
+    // Guardar usuario autenticado
+    req.user = decoded;
+
+    // Continuar con la solicitud
+    next();
+
+  } catch (error) {
+
+    if (error.name === "TokenExpiredError") {
+      return res.status(401).json({
+        mensaje: "Token expirado"
+      });
     }
 
-    // Guardar el payload decodificado en la petición
-    req.user = decoded;
-    next();
-  });
+    return res.status(401).json({
+      mensaje: "Token inválido"
+    });
+
+  }
+
 };

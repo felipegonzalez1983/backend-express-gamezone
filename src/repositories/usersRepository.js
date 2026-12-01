@@ -1,19 +1,46 @@
+import bcrypt from "bcrypt";
+import { obtenerDB } from "../config/database.js";
 
-// Lista temporal para almacenar usuarios registrados
-// Esto en producción va a cambiar porque NUNCA SE DEBEN DE ALMACENAR CONTRASEÑAS EN TEXTO PLANO
-const users = [
-  {
-    id: 1,
-    email: "luis@example.com",
-    contraseña: "Luis1234",
-    nombre: "Luis",
-    apellido: "Quintana",
-    rol: "admin"
-  }
-];
+export const obtenerUsuarioPorEmailYContrasena =
+  async (email, password) => {
 
-export const obtenerUsuarioPorEmailYContrasena = async (email, password) => {
-  return users.find(
-    (u) => u.email === email && u.contraseña === password
-  );
-}
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
+      return null;
+    }
+
+    const db = obtenerDB();
+
+    const usuario = await db
+      .collection("usuarios")
+      .findOne({
+        email: email.trim().toLowerCase(),
+        activo: true
+      });
+
+    if (!usuario || !usuario.passwordHash) {
+      return null;
+    }
+
+    const passwordValida = await bcrypt.compare(
+      password,
+      usuario.passwordHash
+    );
+
+    if (!passwordValida) {
+      return null;
+    }
+
+    return {
+      id: usuario._id.toString(),
+      email: usuario.email,
+      nombre: usuario.nombre,
+      apellido: usuario.apellido,
+      rol: usuario.rol
+    };
+
+  };
